@@ -14,6 +14,7 @@ const menuItems = {
   leader: [
     { icon: "🏠", key: "dashboard",    path: "/leader/dashboard" },
     { icon: "👩", key: "members",      path: "/leader/members" },
+    { icon: "🏦", key: "loanApprovals", path: "/leader/loans" },
     { icon: "💰", key: "transactions", path: "/leader/transactions" },
     { icon: "📅", key: "meetings",     path: "/leader/meetings" },
   ],

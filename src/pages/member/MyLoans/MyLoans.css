@@ -11,3 +11,48 @@
 .empty-state { text-align: center; padding: 60px 20px; background: white; border-radius: 16px; border: 1px solid var(--border-light); }
 .empty-state h3 { font-family: var(--font-head); font-size: 22px; margin: 12px 0 8px; }
 .badge.active { background: #dcfce7; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+
+.loan-form {
+  display: grid;
+  gap: 18px;
+  max-width: 720px;
+  margin-bottom: 24px;
+}
+
+.loan-form .form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.loan-form .form-row label {
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.loan-form .form-row input,
+.loan-form .form-row textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+}
+
+.loan-form .form-row textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.loan-form > .btn-primary {
+  justify-self: start;
+}
+
+@media (max-width: 600px) {
+  .loan-form.card {
+    padding: 18px;
+  }
+
+  .loan-form > .btn-primary {
+    justify-self: stretch;
+  }
+}

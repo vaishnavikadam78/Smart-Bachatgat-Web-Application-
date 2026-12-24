@@ -42,6 +42,14 @@ export default function LeaderLoans() {
   const [detail, setDetail] = useState(null);
   const [actionPending, setActionPending] = useState(null);
   const [filter, setFilter] = useState("all"); // all, pending, active, closed
+  const [repayLoan, setRepayLoan] = useState(null);
+  const [repayAmount, setRepayAmount] = useState("");
+  const [repayDate, setRepayDate] = useState(() => {
+    const today = new Date();
+    const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
+    return localToday.toISOString().slice(0, 10);
+  });
+  const [repaySaving, setRepaySaving] = useState(false);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -107,6 +115,44 @@ export default function LeaderLoans() {
       showToast("Server error: " + e.message, "error");
     } finally {
       setActionPending(null);
+    }
+  };
+
+  const saveRepayment = async () => {
+    const amount = Number(repayAmount);
+    const balance = Number(repayLoan?.balance || 0);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > balance) {
+      showToast("Enter a valid amount up to the balance", "error");
+      return;
+    }
+
+    setRepaySaving(true);
+    try {
+      const res = await fetch(`${API}/repayments/`, {
+        method: "POST",
+        headers: hdrs(),
+        body: JSON.stringify({
+          loan_id: repayLoan.id,
+          member_id: repayLoan.member_id,
+          installment_amount: Number(repayAmount),
+          payment_date: repayDate,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast("Repayment recorded ✅");
+        setRepayLoan(null);
+        loadLoans();
+      } else {
+        showToast(
+          typeof data.detail === "string" ? data.detail : "Could not record repayment",
+          "error"
+        );
+      }
+    } catch (e) {
+      showToast("Could not record repayment", "error");
+    } finally {
+      setRepaySaving(false);
     }
   };
 
@@ -243,6 +289,17 @@ export default function LeaderLoans() {
                   <button className="btn-view" onClick={() => setDetail(loan)}>
                     View Details
                   </button>
+                  {["Active", "Overdue", "Default", "Severely Overdue"].includes(loan.status) && (loan.balance || 0) > 0 && (
+                    <button
+                      className="btn-approve"
+                      onClick={() => {
+                        setRepayLoan(loan);
+                        setRepayAmount("");
+                      }}
+                    >
+                      💵 Record Repayment
+                    </button>
+                  )}
                   {loan.status === "Pending" && (
                     <>
                       <button
@@ -363,6 +420,55 @@ export default function LeaderLoans() {
             <button className="btn-secondary" onClick={() => setDetail(null)} style={{ marginTop: "16px", width: "100%" }}>
               Close
             </button>
+          </div>
+        </div>
+      )}
+
+      {repayLoan && (
+        <div className="modal-overlay" onClick={() => setRepayLoan(null)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setRepayLoan(null)}>✕</button>
+            <h2>Record Repayment</h2>
+            <div className="detail-section">
+              <div className="detail-grid">
+                <div className="detail-item">
+                  <span className="detail-label">Loan ID:</span>
+                  <span className="detail-value">{repayLoan.loan_id || repayLoan.id}</span>
+                </div>
+                <div className="detail-item">
+                  <span className="detail-label">Current Balance:</span>
+                  <span className="detail-value">₹{Number(repayLoan.balance || 0).toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+            <div className="detail-section">
+              <label htmlFor="repayment-amount">Amount (₹)</label>
+              <input
+                id="repayment-amount"
+                type="number"
+                min="1"
+                max={repayLoan.balance}
+                value={repayAmount}
+                onChange={e => setRepayAmount(e.target.value)}
+              />
+            </div>
+            <div className="detail-section">
+              <label htmlFor="repayment-date">Payment date</label>
+              <input
+                id="repayment-date"
+                type="date"
+                value={repayDate}
+                onChange={e => setRepayDate(e.target.value)}
+              />
+            </div>
+            <div className="modal-actions">
+              <button className="btn-secondary" onClick={() => setRepayLoan(null)}>
+                Cancel
+              </button>
+              <button className="btn-approve" disabled={repaySaving} onClick={saveRepayment}>
+                {repaySaving ? "Saving..." : "Save Repayment"}
+              </button>
+            </div>
           </div>
         </div>
       )}

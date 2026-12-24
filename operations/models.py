@@ -21,7 +21,6 @@ class AuditLog(models.Model):
 
     class Meta:
         db_table = 'audit_logs'
-        managed = False
 
 
 class Notification(models.Model):
@@ -48,7 +47,6 @@ class Notification(models.Model):
 
     class Meta:
         db_table = 'notifications'
-        managed = False
 
 
 class Report(models.Model):
@@ -72,4 +70,3 @@ class Report(models.Model):
 
     class Meta:
         db_table = 'reports'
-        managed = False

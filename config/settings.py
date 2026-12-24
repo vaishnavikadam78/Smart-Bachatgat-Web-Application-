@@ -90,7 +90,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'django_bachatgat_db',
+        'NAME': os.getenv('DB_NAME', 'django_bachatgat_db'),
         'USER': 'postgres',
         'PASSWORD': os.getenv('DB_PASSWORD', ''),
         'HOST': 'localhost',

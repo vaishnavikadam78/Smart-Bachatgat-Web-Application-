@@ -31,7 +31,6 @@ class Deposit(models.Model):
 
     class Meta:
         db_table = 'deposits'
-        managed = False
 
 
 class Loan(models.Model):
@@ -70,7 +69,6 @@ class Loan(models.Model):
 
     class Meta:
         db_table = 'loans'
-        managed = False
 
 
 class Payment(models.Model):
@@ -98,7 +96,6 @@ class Payment(models.Model):
 
     class Meta:
         db_table = 'payments'
-        managed = False
 
 
 class Repayment(models.Model):
@@ -128,4 +125,3 @@ class Repayment(models.Model):
 
     class Meta:
         db_table = 'repayments'
-        managed = False

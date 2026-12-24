@@ -96,7 +96,7 @@ class ModelOwnershipTests(SimpleTestCase):
             with self.subTest(model=label):
                 model = apps.get_model(label)
                 self.assertEqual(model._meta.db_table, table)
-                self.assertFalse(model._meta.managed)
+                self.assertTrue(model._meta.managed)
                 foreign_keys = {
                     field.name: field.remote_field.model._meta.label
                     for field in model._meta.fields

@@ -22,4 +22,3 @@ class AuthToken(models.Model):
 
     class Meta:
         db_table = 'auth_tokens'
-        managed = False

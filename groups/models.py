@@ -32,7 +32,6 @@ class Gallery(models.Model):
 
     class Meta:
         db_table = 'gallery'
-        managed = False
 
 
 class InviteCode(models.Model):
@@ -62,7 +61,6 @@ class InviteCode(models.Model):
 
     class Meta:
         db_table = 'invite_codes'
-        managed = False
 
 
 class Meeting(models.Model):
@@ -92,7 +90,6 @@ class Meeting(models.Model):
 
     class Meta:
         db_table = 'meetings'
-        managed = False
 
 
 class Scheme(models.Model):
@@ -110,7 +107,6 @@ class Scheme(models.Model):
 
     class Meta:
         db_table = 'schemes'
-        managed = False
 
 
 class SchemeApplication(models.Model):
@@ -140,4 +136,3 @@ class SchemeApplication(models.Model):
 
     class Meta:
         db_table = 'scheme_applications'
-        managed = False

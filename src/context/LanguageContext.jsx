@@ -3,6 +3,7 @@ import { createContext, useContext, useState } from "react";
 const translations = {
   en: {
     dashboard:"Dashboard", members:"Members", transactions:"Transactions",
+    loanApprovals:"Loan Approvals",
     meetings:"Meetings", myLoans:"My Loans", mySavings:"My Savings",
     schemes:"Schemes", payment:"Payment", myReports:"My Reports",
     manageLeaders:"Manage Leaders", manageGroups:"Manage Groups",
@@ -124,6 +125,7 @@ const translations = {
   },
   hi: {
     dashboard:"डैशबोर्ड", members:"सदस्य", transactions:"लेन-देन",
+    loanApprovals:"ऋण स्वीकृति",
     meetings:"बैठकें", myLoans:"मेरे ऋण", mySavings:"मेरी बचत",
     schemes:"योजनाएं", payment:"भुगतान", myReports:"मेरी रिपोर्ट",
     manageLeaders:"नेता प्रबंधन", manageGroups:"समूह प्रबंधन",
@@ -242,6 +244,7 @@ const translations = {
   },
   mr: {
     dashboard:"डॅशबोर्ड", members:"सदस्य", transactions:"व्यवहार",
+    loanApprovals:"कर्ज मंजुरी",
     meetings:"बैठका", myLoans:"माझे कर्ज", mySavings:"माझी बचत",
     schemes:"योजना", payment:"पेमेंट", myReports:"माझे अहवाल",
     manageLeaders:"नेते व्यवस्थापन", manageGroups:"गट व्यवस्थापन",
@@ -360,6 +363,7 @@ const translations = {
   },
   kn: {
     dashboard:"ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", members:"ಸದಸ್ಯರು", transactions:"ವ್ಯವಹಾರಗಳು",
+    loanApprovals:"ಸಾಲ ಅನುಮೋದನೆ",
     meetings:"ಸಭೆಗಳು", myLoans:"ನನ್ನ ಸಾಲಗಳು", mySavings:"ನನ್ನ ಉಳಿತಾಯ",
     schemes:"ಯೋಜನೆಗಳು", payment:"ಪಾವತಿ", myReports:"ನನ್ನ ವರದಿಗಳು",
     manageLeaders:"ನಾಯಕರ ನಿರ್ವಹಣೆ", manageGroups:"ಗುಂಪು ನಿರ್ವಹಣೆ",

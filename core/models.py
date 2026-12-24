@@ -38,7 +38,6 @@ class Group(models.Model):
 
     class Meta:
         db_table = 'groups'
-        managed = False
 
 
 class Member(models.Model):
@@ -66,7 +65,6 @@ class Member(models.Model):
 
     class Meta:
         db_table = 'members'
-        managed = False
 
 
 class User(models.Model):
@@ -100,7 +98,6 @@ class User(models.Model):
 
     class Meta:
         db_table = 'users'
-        managed = False
 
     @property
     def is_authenticated(self):
