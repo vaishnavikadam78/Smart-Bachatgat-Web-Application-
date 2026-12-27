@@ -12,9 +12,34 @@ from rest_framework.response import Response
 from core.api_utils import validate_payload
 from core.models import Group, Member, User
 from operations.models import Notification
-from .models import Deposit, Payment
+from .models import Deposit, Loan, Payment, Repayment
 from .serializers import PaymentCreatePayloadSerializer
 from core.utils import _send_email, find_member_for_user
+
+
+def _active_loan_for(member):
+    return Loan.objects.select_for_update().filter(
+        member_id=member.id,
+        status__in=('Active', 'Overdue', 'Default', 'Severely Overdue'),
+        balance__gt=0,
+    ).order_by('id').first()
+
+
+def _apply_loan_repayment(loan, member, amount, recorded_by_id):
+    loan.amount_paid = (loan.amount_paid or 0) + amount
+    loan.balance = loan.balance - amount
+    if loan.balance <= 0:
+        loan.balance = 0
+        loan.status = 'Closed'
+    loan.save(update_fields=['amount_paid', 'balance', 'status'])
+    Repayment.objects.create(
+        loan=loan,
+        member=member,
+        installment_amount=amount,
+        payment_date=date.today(),
+        remaining_balance=loan.balance,
+        recorded_by_id=recorded_by_id,
+    )
 
 
 def _new_transaction_id():
@@ -52,6 +77,19 @@ def initiate_payment(request):
                 raise NotFound(
                     'Member profile not found. Ask your leader to add you to the group first.'
                 )
+            loan = None
+            if data.get('purpose') == 'Loan Repayment':
+                loan = _active_loan_for(member)
+                if loan is None:
+                    return Response(
+                        {'detail': 'You have no active loan to repay.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if data['amount'] > loan.balance:
+                    return Response(
+                        {'detail': 'Amount is more than your loan balance.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
             group = Group.objects.select_for_update().filter(pk=member.group_id).first()
             transaction_id = _new_transaction_id()
             payment_status = 'Success' if data['payment_type'] == 'Online' else 'Pending'
@@ -69,23 +107,26 @@ def initiate_payment(request):
             )
 
             if payment_status == 'Success':
-                Deposit.objects.create(
-                    member=member,
-                    group_id=member.group_id,
-                    amount=data['amount'],
-                    date=date.today(),
-                    description=(
-                        f'{data["payment_type"]} Payment — '
-                        f'{data.get("purpose") or "Savings"}'
-                    ),
-                    recorded_by_id=request.user.id,
-                )
-                member.total_savings = (member.total_savings or 0) + data['amount']
-                member.save(update_fields=['total_savings'])
+                if data.get('purpose') == 'Loan Repayment':
+                    _apply_loan_repayment(loan, member, data['amount'], request.user.id)
+                else:
+                    Deposit.objects.create(
+                        member=member,
+                        group_id=member.group_id,
+                        amount=data['amount'],
+                        date=date.today(),
+                        description=(
+                            f'{data["payment_type"]} Payment — '
+                            f'{data.get("purpose") or "Savings"}'
+                        ),
+                        recorded_by_id=request.user.id,
+                    )
+                    member.total_savings = (member.total_savings or 0) + data['amount']
+                    member.save(update_fields=['total_savings'])
 
-                if group:
-                    group.total_savings = (group.total_savings or 0) + data['amount']
-                    group.save(update_fields=['total_savings'])
+                    if group:
+                        group.total_savings = (group.total_savings or 0) + data['amount']
+                        group.save(update_fields=['total_savings'])
 
                 user = User.objects.filter(
                     member_id=member.member_id,
@@ -96,8 +137,15 @@ def initiate_payment(request):
                     group_id=member.group_id,
                     title='💳 Payment Successful',
                     message=(
-                        f'₹{data["amount"]:,.0f} payment received. '
-                        f'Transaction ID: {transaction_id}'
+                        (
+                            f'Loan repayment of ₹{data["amount"]:,.0f} received. '
+                            f'Your loan balance is updated. Transaction ID: {transaction_id}'
+                        )
+                        if data.get('purpose') == 'Loan Repayment'
+                        else (
+                            f'₹{data["amount"]:,.0f} payment received. '
+                            f'Transaction ID: {transaction_id}'
+                        )
                     ),
                     type='payment',
                 )
@@ -120,7 +168,11 @@ def initiate_payment(request):
                 'purpose': data.get('purpose'),
                 'timestamp': str(date.today()),
                 'message': (
-                    'Payment successful! Added to your savings.'
+                    (
+                        'Loan repayment successful! Your loan balance is updated.'
+                        if data.get('purpose') == 'Loan Repayment'
+                        else 'Payment successful! Added to your savings.'
+                    )
                     if payment_status == 'Success'
                     else 'Offline payment recorded. Leader will verify.'
                 ),
@@ -168,9 +220,56 @@ def verify_payment(request, payment_id):
             raise NotFound('Payment not found')
         if request.user.role == 'leader' and request.user.group_id != payment.group_id:
             raise PermissionDenied('Cannot verify payments outside your group')
+        if payment.status != 'Pending':
+            return Response(
+                {'detail': 'This payment is already verified.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         member = Member.objects.select_for_update().filter(pk=payment.member_id).first()
         group = Group.objects.select_for_update().filter(pk=payment.group_id).first()
+        if payment.purpose == 'Loan Repayment':
+            loan = _active_loan_for(member) if member else None
+            if member is None or loan is None or payment.amount > loan.balance:
+                return Response(
+                    {
+                        'detail': (
+                            'No matching loan balance for this repayment. '
+                            'Check the loan before verifying.'
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            _apply_loan_repayment(loan, member, payment.amount, request.user.id)
+            payment.status = 'Success'
+            payment.save(update_fields=['status'])
+
+            user = User.objects.filter(
+                member_id=member.member_id,
+                group_id=member.group_id,
+            ).first()
+            if user:
+                Notification.objects.create(
+                    user=user,
+                    group_id=member.group_id,
+                    title='💳 Payment Verified',
+                    message=(
+                        f'Your loan repayment of ₹{payment.amount:,.0f} has been verified. '
+                        f'Your loan balance is updated. Transaction ID: {payment.transaction_id}'
+                    ),
+                    type='payment',
+                )
+                if user.email:
+                    _schedule_payment_email(
+                        user.email,
+                        user.name,
+                        payment.amount,
+                        payment.transaction_id,
+                        str(date.today()),
+                        'Payment Verified - Smart Bachatgat',
+                    )
+            return Response({'message': 'Loan repayment verified and applied to the loan.'})
+
         payment.status = 'Success'
         payment.save(update_fields=['status'])
 

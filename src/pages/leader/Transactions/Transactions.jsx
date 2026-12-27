@@ -134,7 +134,7 @@ const Transactions = () => {
       });
       const data = await res.json();
       if (res.ok) {
-        showToast("Payment verified and added to savings ✅");
+        showToast((data.message || "Payment verified") + " ✅");
         fetchData();
       } else {
         showToast(data.detail || "Verification failed", "error");

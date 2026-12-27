@@ -32,8 +32,8 @@ export default function Payment() {
       });
       const d = await res.json();
       if (res.ok) { setReceipt(d); setStep(4); }
-      else setError(d.detail || "Payment failed");
-    } catch { setError("Cannot connect to server"); }
+      else { setError(typeof d.detail === "string" ? d.detail : "Payment failed"); setStep(1); }
+    } catch { setError("Cannot connect to server"); setStep(1); }
     finally { setLoading(false); }
   };
 
